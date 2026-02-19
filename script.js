@@ -1,91 +1,89 @@
-console.log("Hello World!, welcome to JS Review");// print statement
-
-//alert("Welcome to JS Review")// enable alert pop ups
-
-// Variable Declaration
-const firstName = "Afam";
-const lastName = "Okonkwo";
-const val = 34;
-let isMale = true;
-const fullName = firstName + " " + lastName;
-console.log("My full name is "+fullName)
-
-// Array Declaration
-const arr = [
-    'AfamO',
-    34,
-    true,
-    null
-]
-console.log(arr)
-console.log(arr[0]);
-console.log(arr[2]);
-
-//Type Casting/Coercion
-const x = 42;
-const explicit = String(x);
-const implicit = x + "";
-console.log("Explicit type: "+typeof(explicit));
-console.log("Implicit type: "+typeof(implicit));
-
-// Compare variables
-const A = 42;
-const B = 22;
-console.log(A == B);
-console.log(A <= B);
-let test = (A === '42');
-console.log(test);
-
-
-const a = 42;
-const b = 22;
-
-let testA = (a <=42)
-let testB = (a ==='42')
-console.log(testA && testB);
-console.log(testA || testB);
-console.log(!testA);
 
 /**
- * Switch statement
+ * Get the car data, map to only the variables 
+ * we are interested in
+ * and clean any missing data
  */
-let quartile = 25;
-// Determine the quartile based on the value of 'quartile' variable
-switch(quartile) {
-    case 25:
-        console.log("First quartile");
-        break;
-    case 50:
-        console.log("Second quartile");
-        break;
-    case 75:
-        console.log("3rd Quartile");
-        break;
-    default:
-        console.log("You are in the 4th quartile")
+async function loadData() { // async is for asynchronous code, 
+// it allows us to use the await keyword inside the function
+    const carsDataResponse = await fetch 
+    ("https://storage.googleapis.com/tfjs-tutorials/carsData.json");
+    const carsData = await carsDataResponse.json();
+    const cleaned = carsData.map(car=>({
+        mpg: car.Miles_per_Gallon,
+        horsepower: car.Horsepower,
+    }))
+    .filter(car=> (car.mpg != null && car.horsepower != null));
+    return cleaned;
 }
 
-// For loop
-// Loop through numbers 0 to 4 and print the index
-for( let i = 0; i < 5; i++){
-        console.log("My index is "+i)
-}
-/**
- * Functions
- */
-// functions- by declaration
+async function run() {
+    // load and plot the original input data we are going to train on
+    const data = await loadData();
+    const values = data.map(d=>({
+        x: d.horsepower,
+        y: d.mpg,
+    }));
+    // Scatter plot of horsepower vs MPG
+    tfvis.render.scatterplot(
+        {name: 'Scatter plot of Horsepower vs MPG'},
+        {values},
+        {
+            xLabel: 'Horsepower',
+            yLabel: 'MPG',
+            height: 300
+        }
+    );
+    // create the model
+    //const model = createModel();
+    //tfvis.show.modelSummary({name: 'Model Summary'}, model);
+    const tensorData =  convertToTensor(data);
+    const {inputs, labels} = tensorData;
 
-function addTwoNumbers(a, b) {
-    return a + b;
-}
-// function by expression
-const addtwoNumbers = function(a, b) {
-    return a + b;
-}
-console.log(addTwoNumbers(2,3));
-console.log(addtwoNumbers(2,4));
+    //Train the model
+    //await trainModel(model, inputs, labels);
+    //console.log('Done Training!!!');
 
-const sum = (a, b) => a + b;
-const log = (output) => console.log(output);
-let result = sum(2,5) // gives 7
-log("My sum function result is ::"+result); //My sum function result is ::7
+    // Make some predictions using the model and compare them to the original data
+    //testModel(model, data, tensorData);
+     
+    // Prepare the data and convert to appropriate 
+    // format for barchart
+    const barchartValues = data.map((d, i) =>({
+        index: i,
+        value: d.mpg,
+    }));
+    
+    // Show a barchart of the MPG values
+    tfvis.render.barchart(
+        {name: 'Bar Chart of the MPG values'},
+        barchartValues, {height: 300, width: 800, 
+            fontSize:16,xLabel:"Index", yLabel:"MPG"}, 
+            series=['mpg']
+    )
+    // Show a line chart of the MPG values
+    tfvis.render.linechart(
+        {name: 'Sample Line Chart'},
+        {values,series: ['mpg']},
+        {
+            xLabel: 'Horsepower',
+            yLabel: 'MPG',
+            height: 1000,
+            width: 800,
+        }
+    );
+    // Prepare the data and convert to appropriate 
+    // format for histogram
+    const histData = data
+    .map(d => d.horsepower);
+    console.log("histData max=="+Math.max(...histData))
+    console.log("histData min=="+Math.min(...histData))
+    tfvis.render.histogram({name:"Histogram of the car's MPG"},
+        histData,{
+            maxBin:20,
+            height:450,
+            fontSize:16
+        })
+}
+
+document.addEventListener('DOMContentLoaded', run);
